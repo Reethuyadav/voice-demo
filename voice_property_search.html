@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Property Search - PropTech Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: white;
+            --text: #334155;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* High contrast theme for accessibility */
+        body.high-contrast {
+            --bg: #000;
+            --card-bg: #fff;
+            --text: #000;
+            --border: #333;
+            --primary: #0066cc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .mic-button {
+            width: 80px;
+            height: 80px;
+            border: none;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mic-button:hover {
+            background: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        .mic-button.listening {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 30px var(--primary); }
+        }
+
+        .search-input {
+            flex: 1;
+            max-width: 400px;
+            padding: 15px 20px;
+            border: 2px solid var(--border);
+            border-radius: 25px;
+            font-size: 1.1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .contrast-toggle {
+            padding: 10px 20px;
+            border: 2px solid var(--primary);
+            background: transparent;
+            color: var(--primary);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .contrast-toggle:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: 600;
+            min-height: 30px;
+        }
+
+        .status.listening {
+            color: var(--success);
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .property-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .property-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.15);
+        }
+
+        .property-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .property-location {
+            font-size: 1.1rem;
+            opacity: 0.8;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .property-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--success);
+            margin-bottom: 15px;
+        }
+
+        .property-type {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .amenities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .amenity-tag {
+            background: var(--bg);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            border: 1px solid var(--border);
+        }
+
+        .crime-rate {
+            margin-top: 10px;
+            padding: 8px 0;
+        }
+
+        .crime-low { color: var(--success); }
+        .crime-medium { color: #f59e0b; }
+        .crime-high { color: #ef4444; }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .controls { flex-direction: column; }
+            .search-input { max-width: 100%; }
+            .results { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 VoiceFind Properties</h1>
+            <p>Search properties using your voice or text input</p>
+        </div>
+
+        <div class="controls">
+            <button class="mic-button" id="micButton" title="Click to start voice search">🎤</button>
+            <input type="text" class="search-input" id="searchInput" placeholder="Try: '3BHK near metro' or 'low crime area'">
+            <button class="contrast-toggle" id="contrastToggle">High Contrast</button>
+        </div>
+
+        <div class="status" id="status">Click the mic or type to search properties</div>
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        // Property dataset - hardcoded for demo
+        const properties = [
+            {
+                title: "Luxury 3BHK Apartment",
+                location: "Jubilee Hills, Hyderabad",
+                price: "₹85,00,000",
+                type: "3BHK",
+                crime_rate: "low",
+                amenities: ["metro", "school", "hospital", "mall"]
+            },
+            {
+                title: "Modern 2BHK Villa",
+                location: "Gachibowli, Hyderabad", 
+                price: "₹65,00,000",
+                type: "2BHK",
+                crime_rate: "low",
+                amenities: ["metro", "park", "hospital"]
+            },
+            {
+                title: "Cozy Studio Apartment",
+                location: "Koramangala, Bangalore",
+                price: "₹45,00,000", 
+                type: "Studio",
+                crime_rate: "medium",
+                amenities: ["metro", "cafe", "gym"]
+            },
+            {
+                title: "Spacious 4BHK House",
+                location: "Banjara Hills, Hyderabad",
+                price: "₹1,20,00,000",
+                type: "4BHK", 
+                crime_rate: "low",
+                amenities: ["school", "hospital", "park", "metro"]
+            },
+            {
+                title: "Affordable 1BHK Flat",
+                location: "Madhapur, Hyderabad",
+                price: "₹35,00,000",
+                type: "1BHK",
+                crime_rate: "medium", 
+                amenities: ["metro", "mall"]
+            },
+            {
+                title: "Premium 3BHK Penthouse",
+                location: "HSR Layout, Bangalore",
+                price: "₹95,00,000",
+                type: "3BHK",
+                crime_rate: "low",
+                amenities: ["metro", "school", "gym", "pool"]
+            },
+            {
+                title: "Budget 2BHK Apartment",
+                location: "Kondapur, Hyderabad", 
+                price: "₹55,00,000",
+                type: "2BHK",
+                crime_rate: "high",
+                amenities: ["school", "hospital"]
+            },
+            {
+                title: "Elegant 2BHK Villa",
+                location: "Whitefield, Bangalore",
+                price: "₹70,00,000",
+                type: "2BHK", 
+                crime_rate: "medium",
+                amenities: ["metro", "school", "park", "mall"]
+            }
+        ];
+
+        // Global variables
+        let recognition = null;
+        let isListening = false;
+        const micButton = document.getElementById('micButton');
+        const searchInput = document.getElementById('searchInput');
+        const status = document.getElementById('status');
+        const results = document.getElementById('results');
+        const contrastToggle = document.getElementById('contrastToggle');
+
+        // Initialize speech recognition if available
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = () => {
+                    isListening = true;
+                    micButton.classList.add('listening');
+                    status.textContent = '🎤 Listening... Speak now!';
+                    status.className = 'status listening';
+                };
+
+                recognition.onresult = (event) => {
+                    const query = event.results[0][0].transcript;
+                    searchInput.value = query;
+                    status.textContent = `🔍 Searching for: "${query}"`;
+                    searchProperties(query);
+                };
+
+                recognition.onerror = (event) => {
+                    status.textContent = '❌ Could not recognize speech. Try typing instead.';
+                    status.className = 'status';
+                };
+
+                recognition.onend = () => {
+                    isListening = false;
+                    micButton.classList.remove('listening');
+                };
+            } else {
+                micButton.style.display = 'none';
+                status.textContent = '⚠️ Voice search not supported. Use text input instead.';
+            }
+        }
+
+        // Start/stop voice recognition
+        function toggleListening() {
+            if (!recognition) return;
+            
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        // Search properties based on query
+        function searchProperties(query) {
+            const searchTerms = query.toLowerCase().split(' ');
+            const matches = properties.filter(property => {
+                // Simple keyword matching across all fields
+                const searchText = `${property.title} ${property.location} ${property.type} ${property.crime_rate} ${property.amenities.join(' ')}`.toLowerCase();
+                return searchTerms.some(term => searchText.includes(term));
+            });
+
+            displayResults(matches.slice(0, 3), query); // Show top 3 matches
+            
+            // Text-to-speech response
+            if (matches.length > 0) {
+                speakResult(`I found ${matches.length} properties for you.`);
+            } else {
+                speakResult('Sorry, no properties match your search.');
+            }
+        }
+
+        // Display search results
+        function displayResults(matches, query) {
+            if (matches.length === 0) {
+                results.innerHTML = `
+                    <div class="property-card" style="text-align: center; grid-column: 1/-1;">
+                        <h3>😔 No properties found</h3>
+                        <p>Try searching for: "2BHK", "metro", "low crime", "Hyderabad", etc.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            results.innerHTML = matches.map(property => `
+                <div class="property-card">
+                    <div class="property-title">${property.title}</div>
+                    <div class="property-location">📍 ${property.location}</div>
+                    <div class="property-price">${property.price}</div>
+                    <span class="property-type">${property.type}</span>
+                    <div class="amenities">
+                        ${property.amenities.map(amenity => 
+                            `<span class="amenity-tag">${amenity}</span>`
+                        ).join('')}
+                    </div>
+                    <div class="crime-rate crime-${property.crime_rate}">
+                        🚨 Crime Rate: ${property.crime_rate.toUpperCase()}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Text-to-speech function
+        function speakResult(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Toggle high contrast mode
+        function toggleContrast() {
+            document.body.classList.toggle('high-contrast');
+            const isHighContrast = document.body.classList.contains('high-contrast');
+            contrastToggle.textContent = isHighContrast ? 'Normal Mode' : 'High Contrast';
+        }
+
+        // Event listeners
+        micButton.addEventListener('click', toggleListening);
+        
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            if (query.length > 2) {
+                status.textContent = `🔍 Searching for: "${query}"`;
+                searchProperties(query);
+            } else if (query.length === 0) {
+                results.innerHTML = '';
+                status.textContent = 'Click the mic or type to search properties';
+                status.className = 'status';
+            }
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.target.value.trim()) {
+                searchProperties(e.target.value.trim());
+            }
+        });
+
+        contrastToggle.addEventListener('click', toggleContrast);
+
+        // Initialize app
+        initSpeechRecognition();
+        
+        // Show sample properties on load
+        setTimeout(() => {
+            searchProperties('apartment');
+        }, 500);
+    </script>
+</body>
+</html>
